@@ -2,6 +2,19 @@
 
 TANIT SECURITY S.A.R.L – Sécurité • Vidéosurveillance • Réseaux
 
+## Application Android et logiciel Windows (prêts à installer)
+
+Les fichiers sont dans **Releases** (`TANIT-GESS_Mobile.apk`, `TANIT-GESS_Installation.exe`), aussi proposés sur `/telechargements.html`.
+Ils sont compilés automatiquement par GitHub Actions (`.github/workflows/compiler.yml`) à chaque tag `vX.Y.Z` :
+
+```
+git tag v3.0.1 && git push origin v3.0.1
+```
+
+- `android/` : application Android (WebView + pages de `public/`, impression A4 native).
+- `windows/` : logiciel Windows (Electron, installateur NSIS, aperçu avec Imprimer / Enregistrer en PDF).
+- Signature APK stable : ajouter les secrets `ANDROID_KEYSTORE_B64` (fichier .jks en base64, alias `tanitgess`) et `ANDROID_KEYSTORE_PASSWORD`. Sans eux, l'APK est signé avec une clé de debug.
+
 ## Règles devis / factures (application mobile et web)
 
 - **Statut d'un devis** : modifiable à tout moment depuis la fiche du devis (ou par appui long) : *En attente*, *Accepté*, *Refusé*.

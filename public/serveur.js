@@ -2,10 +2,13 @@
    Le téléphone lit et écrit directement sur le serveur : le PC n'a pas besoin d'être allumé. */
 
 var SV = {
+  DEFAUT: "https://tanit-gess.netlify.app",
+  /* application Android / logiciel Windows : les pages sont embarquées, le serveur est sur Netlify */
+  embarque: function () { return location.protocol === "file:" || location.hostname === "appassets.androidplatform.net" || !!window.TanitNatif; },
   conf: function () {
     var c = {};
     try { c = JSON.parse(localStorage.getItem("tg_serveur") || "{}") || {}; } catch (e) {}
-    if (!c.url && !A && /^https?:/.test(location.protocol)) c.url = location.origin;   /* version web : même site */
+    if (!c.url && !A) c.url = SV.embarque() ? SV.DEFAUT : (/^https?:/.test(location.protocol) ? location.origin : "");   /* version web : même site */
     return c;
   },
   enregistrer: function (c) { try { localStorage.setItem("tg_serveur", JSON.stringify(c)); } catch (e) {} },

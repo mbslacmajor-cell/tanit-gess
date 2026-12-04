@@ -1,0 +1,35 @@
+{
+  "name": "tanit-gess-windows",
+  "productName": "TANIT-GESS",
+  "version": "3.0.0",
+  "description": "TANIT-GESS – Tanit Security (clients, devis, factures, matériaux)",
+  "author": "TANIT SECURITY S.A.R.L",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "pages": "node -e \"require('fs').cpSync('../public','pages',{recursive:true})\"",
+    "start": "npm run pages && electron .",
+    "dist": "npm run pages && electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "tn.tanitsecurity.gess",
+    "productName": "TANIT-GESS",
+    "copyright": "TANIT SECURITY S.A.R.L",
+    "files": ["main.js", "preload.js", "pages/**/*", "!pages/telechargements.html"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "win": { "target": "nsis", "icon": "build/icon.png", "artifactName": "TANIT-GESS_Installation.exe" },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "TANIT-GESS",
+      "language": "1036"
+    }
+  }
+}

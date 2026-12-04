@@ -284,7 +284,14 @@ app.imprimer = function (id) {
   var d = doc(id); if (!d) return;
   var titre = (d.type === "Devis" ? "Devis_" : "Facture_") + (d.numero || "sans-num") + "_" + String(d.client || "").replace(/[^\w]+/g, "_").slice(0, 30);
   if (A) A.imprimer(this.htmlImpression(d), titre);
-  else { var w = window.open(""); w.document.write(this.htmlImpression(d)); }
+  else if (window.TanitNatif && window.TanitNatif.imprimer) window.TanitNatif.imprimer(this.htmlImpression(d), titre);   /* APK / logiciel Windows */
+  else {
+    var w = window.open("");
+    if (!w) { this.toast("Autorisez les fenêtres pop-up pour imprimer"); return; }
+    w.document.write(this.htmlImpression(d).replace("<head>", '<head><base href="' + location.href.replace(/[^\/]*$/, "") + '"><title>' + esc(titre) + "</title>"));
+    w.document.close(); w.focus();
+    setTimeout(function () { try { w.print(); } catch (e) {} }, 400);
+  }
 };
 
 app.apres_form_devis = function () { this.dessinerLignes(); };

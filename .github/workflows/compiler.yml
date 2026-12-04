@@ -1,0 +1,85 @@
+# Compile l'application Android (APK) et le logiciel Windows (installateur .exe),
+# puis les publie dans les « Releases » GitHub quand un tag v* est poussé.
+name: Compiler APK et logiciel Windows
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.7" }
+      - name: Clé de signature
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PWD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          # Clé stable si les secrets ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASSWORD existent, sinon clé de debug.
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/cle.jks"
+            echo "TG_KEYSTORE=$RUNNER_TEMP/cle.jks" >> "$GITHUB_ENV"
+            echo "TG_KEYSTORE_PASSWORD=$KS_PWD" >> "$GITHUB_ENV"
+            echo "TG_KEY_ALIAS=tanitgess" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Aucune clé de signature en secret : APK signé avec une clé de debug."
+          fi
+      - name: Compiler l'APK
+        working-directory: android
+        env:
+          TG_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '3.0.0' }}
+          TG_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          export TG_VERSION="${TG_VERSION#v}"
+          gradle --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../TANIT-GESS_Mobile.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: TANIT-GESS_Mobile.apk }
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: Compiler l'installateur
+        working-directory: windows
+        shell: bash
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then npm pkg set version="${GITHUB_REF_NAME#v}"; fi
+          npm install --no-audit --no-fund
+          npm run dist
+          cp dist/TANIT-GESS_Installation.exe ../TANIT-GESS_Installation.exe
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: TANIT-GESS_Installation.exe }
+
+  publier:
+    if: github.ref_type == 'tag'
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: TANIT-GESS ${{ github.ref_name }}
+          files: |
+            TANIT-GESS_Mobile.apk
+            TANIT-GESS_Installation.exe
+          body: |
+            **TANIT-GESS ${{ github.ref_name }} — Tanit Security**
+
+            - 📱 **TANIT-GESS_Mobile.apk** : application Android (autoriser l'installation depuis des « sources inconnues »).
+            - 💻 **TANIT-GESS_Installation.exe** : logiciel Windows (si Windows affiche « PC protégé » : *Informations complémentaires → Exécuter quand même*).
+
+            Au premier lancement : adresse du serveur `https://tanit-gess.netlify.app` (préremplie) + votre clé d'accès.

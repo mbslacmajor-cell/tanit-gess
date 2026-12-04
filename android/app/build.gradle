@@ -1,0 +1,46 @@
+plugins { id "com.android.application" }
+
+// Les pages de l'application (dossier public/ du dépôt) sont copiées dans l'APK.
+def copierPages = tasks.register("copierPages", Copy) {
+    from(rootProject.file("../public")) { exclude "telechargements.html" }
+    into(new File(buildDir, "pages/www"))
+}
+
+android {
+    namespace "tn.tanitsecurity.gess"
+    compileSdk 34
+    defaultConfig {
+        applicationId "tn.tanitsecurity.gess"
+        minSdk 24
+        targetSdk 34
+        versionCode((System.getenv("TG_VERSION_CODE") ?: "1") as int)
+        versionName(System.getenv("TG_VERSION") ?: "3.0.0")
+    }
+    signingConfigs {
+        release {
+            def ks = System.getenv("TG_KEYSTORE")
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv("TG_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("TG_KEY_ALIAS")
+                keyPassword System.getenv("TG_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv("TG_KEYSTORE") ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    sourceSets { main { assets.srcDir(new File(buildDir, "pages")) } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+tasks.named("preBuild") { dependsOn copierPages }
+
+dependencies {
+    implementation "androidx.webkit:webkit:1.11.0"
+}
