@@ -2,15 +2,15 @@
 
 TANIT SECURITY S.A.R.L – Sécurité • Vidéosurveillance • Réseaux
 
-## État actuel du dépôt
+## Règles devis / factures (application mobile et web)
 
-Le dossier `public/` contient uniquement une page d’état provisoire pour permettre le déploiement sur Netlify. L’application web, les téléchargements et l’API de synchronisation ne sont pas disponibles dans cette version.
-
-Pour publier l’application complète, restaurez le dossier `public/` d’origine (en remplaçant `public/index.html`) et le dossier `netlify/functions/` d’origine, notamment `netlify/functions/api.mjs`. Vérifiez ensuite le déploiement avant de suivre les instructions de connexion ci-dessous.
+- **Statut d'un devis** : modifiable à tout moment depuis la fiche du devis (ou par appui long) : *En attente*, *Accepté*, *Refusé*.
+- **Devis accepté** : une facture liée est créée automatiquement (une seule fois par devis). Elle reste entièrement modifiable : lignes, quantités, prix unitaires, remise (%), notes — les totaux sont recalculés automatiquement.
+- **Synchronisation** : seules les **créations** (client, devis, facture) sont envoyées (Google Drive via l'APK, serveur Netlify). Les changements de statut, modifications et suppressions restent sur l'appareil (`saisies_locales`) et ne sont jamais envoyés.
 
 ## Application complète
 
-Une fois les fichiers d’origine restaurés, ce dépôt héberge :
+Ce dépôt héberge :
 - **l'application web** (même interface que l'APK) : `public/` ;
 - **l'API de synchronisation** : `netlify/functions/api.mjs` ;
 - **la base de données en ligne** : Netlify Blobs (gratuit, aucun serveur à gérer).

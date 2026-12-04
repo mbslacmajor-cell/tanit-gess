@@ -46,6 +46,7 @@ app.menuAction = function (ref) {
   app.ouvrirModal('<div class="titre" style="font-size:16px;white-space:normal;margin-bottom:4px">' + esc(titre) + "</div>" +
     (genre !== "client" ? '<div class="sous">' + df(o.date) + " · " + dt(o.total) + "</div>" : '<div class="sous">' + esc(o.adresse || o.tel || "") + "</div>") +
     (o.attente ? '<div class="sous" style="color:#1565C0;margin-top:4px">⏳ Créé sur le téléphone, pas encore reçu par le PC</div>' : "") +
+    (genre !== "client" && o.type === "Devis" && app.boutonsStatutDevis ? app.boutonsStatutDevis(o, true) : "") +
     '<button class="bouton" onclick="app.fermerModal();app.modifier()">✏️ Modifier</button>' +
     '<button class="bouton" style="background:linear-gradient(90deg,#B71C1C,#D32F2F)" onclick="app.confirmerSuppression()">🗑 Supprimer</button>' +
     '<button class="bouton sec" onclick="app.fermerModal()">Annuler</button>');
@@ -111,7 +112,9 @@ app.modifier = function () {
     var e = app._edition; if (!e) return;
     var set = function (id, v) { var el = document.getElementById(id); if (el && v != null && v !== "") el.value = v; };
     set("fd_num", e.numero); set("fd_date", String(e.date || "").slice(0, 10)); set("fd_val", e.validite);
-    set("fd_mode", e.mode_paiement); set("fd_statut", e.statut === "Payée" ? "Payée" : "En attente"); set("fd_rem", e.attente ? e.remarque : "");
+    set("fd_mode", e.mode_paiement); set("fd_statut", e.statut === "Payée" ? "Payée" : "En attente"); set("fd_rem", e.remarque);
+    set("fd_remise", e.remise ? e.remise : null);
+    if (app.totaux && document.getElementById("fd_lignes")) app.totaux();
     var sel = document.getElementById("fd_client"); if (sel && e.client_id != null) sel.value = String(e.client_id);
   };
   var a1 = app.apres_form_devis, a2 = app.apres_form_facture;
@@ -147,13 +150,10 @@ app.modifier = function () {
     if (!v("fc_nom")) { app.toast("Le nom est obligatoire"); return; }
     var champs = { nom: v("fc_nom"), adresse: v("fc_adresse"), tel: v("fc_tel"), mf: v("fc_mf"), email: v("fc_email"), notes: v("fc_notes") };
     S.lire();
-    if (c.attente) {
-      S.liste.forEach(function (s) { if (s.uid === c.uid) for (var k in champs) s[k] = champs[k]; });
-    } else {
-      var s = { uid: uid(), type: "modif_client", cree_le: new Date().toISOString(), cible_id: typeof c.id === "number" ? c.id : null, cible_uid: c.uid || "" };
-      for (var k in champs) s[k] = champs[k];
-      S.liste.push(s);
-    }
+    /* modification = opération locale, jamais synchronisée (l'opération de création n'est pas réécrite) */
+    var s = { uid: uid(), type: "modif_client", cree_le: new Date().toISOString(), cible_id: typeof c.id === "number" ? c.id : null, cible_uid: c.uid || "" };
+    for (var k in champs) s[k] = champs[k];
+    S.liste.push(s);
     S.ecrire(); app.fusionner();
     var id = c.id;
     app._editionClient = null;
@@ -181,21 +181,14 @@ app.modifier = function () {
     try { ed.call(app); } finally { S.ecrire = ecrire; app.fusionner = fus; app.aller = alr; }
     if (!capture || S.liste.length === n0) return;          /* formulaire incomplet : message déjà affiché */
     S.liste.pop();
-    if (e.attente) {
-      S.liste.forEach(function (s) {
-        if (s.uid === e.uid) {
-          var u = s.uid, t = s.type;
-          for (var k in capture) s[k] = capture[k];
-          s.uid = u; s.type = t;
-        }
-      });
-    } else {
-      capture.type = "modif_doc";
-      capture.doc_type = e.type;
-      capture.cible_id = typeof e.id === "number" ? e.id : null;
-      capture.cible_uid = e.uid || "";
-      S.liste.push(capture);
-    }
+    /* modification = opération locale « modif_doc », jamais synchronisée.
+       L'opération de création (déjà envoyée ou non) n'est pas réécrite. */
+    capture.type = "modif_doc";
+    capture.doc_type = e.type;
+    capture.cible_id = typeof e.id === "number" ? e.id : null;
+    capture.cible_uid = e.uid || "";
+    if (e.type === "Devis") capture.statut = e.statut || "En attente";   /* le formulaire devis n'a pas de statut : on garde l'actuel */
+    S.liste.push(capture);
     S.ecrire(); app.fusionner();
     var id = e.id;
     app._edition = null; app._lignes = null;
@@ -228,10 +221,15 @@ app.modifier = function () {
         D.clients[i].modifie = true;
       } else if (s.type === "modif_doc" && (i = trouverDoc(s)) >= 0) {
         var d = D.documents[i];
-        ["numero", "date", "statut", "mode_paiement", "validite", "total", "designation", "lignes"].forEach(function (k) { if (s[k] != null) d[k] = s[k]; });
+        ["numero", "date", "statut", "mode_paiement", "validite", "total", "sous_total", "remise", "remarque", "designation", "lignes"].forEach(function (k) { if (s[k] != null) d[k] = s[k]; });
+        if (d.type === "Facture") d.date_paiement = d.statut === "Payée" ? (d.date_paiement || s.date) : "";
         if (s.client_id != null) d.client_id = s.client_id;
+        else if (s.client_uid) { var cp = null; D.clients.forEach(function (c) { if (c.uid === s.client_uid) cp = c; }); d.client_id = cp ? cp.id : "c" + s.client_uid; }
         if (s.client_nom) d.client = s.client_nom;
         d.modifie = true;
+      } else if (s.type === "statut_doc" && (i = trouverDoc(s)) >= 0) {
+        D.documents[i].statut = s.statut;
+        D.documents[i].statut_local = true;
       }
     });
   };

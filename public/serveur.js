@@ -25,15 +25,14 @@ var SV = {
     try { if (etat) localStorage.setItem("tg_cache_serveur", JSON.stringify(etat)); else return JSON.parse(localStorage.getItem("tg_cache_serveur") || "null"); } catch (e) { return null; }
   },
   /* opérations locales -> liste */
-  ecrireLocal: function () {
-    var j = JSON.stringify(S.liste);
-    if (A) A.enregistrerSaisies(j); else try { localStorage.setItem("saisies", j); } catch (e) {}
-  },
+  /* les opérations non synchronisables (statut, modification…) sont gardées à part, voir S.enregistrer */
+  ecrireLocal: function () { return S.enregistrer(); },
   envoyer: function () {
     S.lire();
     var faites = {};
     ((D && D.saisies_traitees) || []).forEach(function (u) { faites[u] = 1; });
-    var a = S.liste.filter(function (s) { return !s.envoye && !faites[s.uid]; });
+    /* uniquement les créations initiales jamais envoyées */
+    var a = S.liste.filter(function (s) { return S.synchronisable(s) && !s.envoye && !faites[s.uid]; });
     if (!a.length) return Promise.resolve(0);
     return SV.api("ops", { method: "POST", body: JSON.stringify({ ops: a }) }).then(function () {
       S.lire();
@@ -101,8 +100,7 @@ var SV = {
   var ecr = S.ecrire;
   S.ecrire = function () {
     if (!SV.actif()) return ecr.call(S);
-    SV.ecrireLocal();
-    app.envoi(true, "");
+    if (SV.ecrireLocal()) app.envoi(true, "");   /* pas d'envoi pour une simple modification */
   };
 
   app.vue_connexion = function () {

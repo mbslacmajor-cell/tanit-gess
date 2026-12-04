@@ -41,12 +41,38 @@ function uid() { return "m" + Date.now().toString(36) + Math.random().toString(3
 function aujourdhui() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
 function num(v) { var n = parseFloat(String(v == null ? "" : v).replace(/\s/g, "").replace(",", ".")); return isNaN(n) ? 0 : n; }
 
+/* Synchronisation : SEULES les créations initiales (client, devis, facture) partent vers l'extérieur
+   (fichier d'échange Google Drive via l'application Android, serveur Netlify).
+   Toutes les autres opérations (changement de statut, modification, suppression…) restent sur l'appareil
+   dans « saisies_locales » et ne déclenchent aucun envoi. */
+var TYPES_SYNCHRONISES = { client: 1, devis: 1, facture: 1 };
+
 var S = {
   liste: [],
-  lire: function () { try { this.liste = JSON.parse(A ? A.lireSaisies() : (localStorage.getItem("saisies") || "[]")) || []; } catch (e) { this.liste = []; } },
+  synchronisable: function (s) { return !!(s && TYPES_SYNCHRONISES[s.type]); },
+  lireSync: function () {
+    try { return JSON.parse(A ? A.lireSaisies() : (localStorage.getItem("saisies") || "[]")) || []; } catch (e) { return []; }
+  },
+  lireLocales: function () {
+    try { return JSON.parse(localStorage.getItem("saisies_locales") || "[]") || []; } catch (e) { return []; }
+  },
+  lire: function () {
+    var vus = {}, l = [];
+    this.lireSync().concat(this.lireLocales()).forEach(function (s) { if (s && !vus[s.uid]) { vus[s.uid] = 1; l.push(s); } });
+    this.liste = l;
+  },
+  /* écrit la liste ; renvoie true seulement si la partie synchronisée a changé (= il y a quelque chose à envoyer) */
+  enregistrer: function () {
+    var sync = [], locales = [];
+    this.liste.forEach(function (s) { (S.synchronisable(s) ? sync : locales).push(s); });
+    try { localStorage.setItem("saisies_locales", JSON.stringify(locales)); } catch (e) {}
+    var j = JSON.stringify(sync);
+    if (j === JSON.stringify(this.lireSync())) return false;      /* rien de nouveau à synchroniser */
+    if (A) A.enregistrerSaisies(j); else try { localStorage.setItem("saisies", j); } catch (e) {}
+    return true;
+  },
   ecrire: function () {
-    var j = JSON.stringify(this.liste);
-    if (A) A.enregistrerSaisies(j); else { localStorage.setItem("saisies", j); app.envoi(true, ""); }
+    if (this.enregistrer() && !A) app.envoi(true, "");
   }
 };
 
@@ -71,7 +97,9 @@ app.fusionner = function () {
     var fac = s.type === "facture";
     D.documents.push({ id: "d" + s.uid, uid: s.uid, type: fac ? "Facture" : "Devis", numero: s.numero, date: s.date, client_id: cid,
       client: s.client_nom, total: s.total, designation: s.designation, statut: s.statut || "En attente", remarque: s.remarque || "",
-      validite: s.validite, mode_paiement: s.mode_paiement || "", date_paiement: s.statut === "Payée" ? s.date : "", lignes: s.lignes, fichiers: [], excel: "", attente: true });
+      validite: s.validite, mode_paiement: s.mode_paiement || "", date_paiement: s.statut === "Payée" ? s.date : "", lignes: s.lignes, fichiers: [], excel: "", attente: true,
+      remise: s.remise || 0, sous_total: s.sous_total != null ? s.sous_total : s.total,
+      devis_id: s.devis_id != null ? s.devis_id : null, devis_uid: s.devis_uid || "", devis_numero: s.devis_numero || "" });
     var c = client(cid);
     if (c) {
       if (fac) { c.nb_factures++; c.ca += s.total || 0; if ((s.statut || "En attente") === "En attente") c.impaye += s.total || 0; }
@@ -154,9 +182,12 @@ app.formDoc = function (type, clientId) {
       '<div style="flex:1"><label class="lib">Statut</label><select id="fd_statut" class="champ"><option>En attente</option><option>Payée</option></select></div></div>' : "") +
     '</div><h2>Lignes ' + (fac ? "de la facture" : "du devis") + '</h2><div id="fd_lignes"></div>' +
     '<button class="bouton sec" style="margin-top:6px" onclick="app.ajouterLigne()">+ Ajouter une ligne</button>' +
-    '<div class="carte" style="margin-top:12px"><div class="ligne"><span>Total TTC</span><span class="mt" id="fd_total">0,000 DT</span></div>' +
+    '<div class="carte" style="margin-top:12px"><div class="ligne"><span>Sous-total</span><span id="fd_sous">0,000 DT</span></div>' +
+    '<div class="ligne" style="align-items:center"><span>Remise (%)</span><span><input id="fd_remise" class="champ" type="number" inputmode="decimal" min="0" max="100" step="0.01" value="0" style="width:90px;margin:0;text-align:right" oninput="app.totaux()"></span></div>' +
+    '<div class="ligne"><span>Montant remise</span><span id="fd_mremise">0,000 DT</span></div>' +
+    '<div class="ligne"><span>Total TTC</span><span class="mt" id="fd_total">0,000 DT</span></div>' +
     '<div class="sous" id="fd_lettres" style="white-space:normal">Zéro dinar</div>' +
-    '<label class="lib">Remarque (facultatif)</label><input id="fd_rem" class="champ" placeholder="ex. garantie 12 mois"></div>' +
+    '<label class="lib">Remarque / notes (imprimée sur le document)</label><input id="fd_rem" class="champ" placeholder="ex. garantie 12 mois"></div>' +
     '<button class="bouton" onclick="app.enregistrerDevis()">Enregistrer ' + (fac ? "la facture" : "le devis") + '</button>';
 };
 app.dessinerLignes = function () {
@@ -172,13 +203,24 @@ app.dessinerLignes = function () {
   this.totaux();
 };
 app.ajouterLigne = function () { this._lignes.push({ designation: "", qte: 1, pu: "" }); this.dessinerLignes(); };
+/* sous-total des lignes, remise globale en %, total TTC — recalculés à chaque frappe */
+app.calculer = function (lignes, remise) {
+  var st = 0;
+  (lignes || []).forEach(function (l) { st += Math.round(num(l.qte) * num(l.pu) * 1000) / 1000; });
+  st = Math.round(st * 1000) / 1000;
+  var r = Math.min(100, Math.max(0, num(remise)));
+  var mr = Math.round(st * r / 100 * 1000) / 1000;
+  return { sous_total: st, remise: r, montant_remise: mr, total: Math.round((st - mr) * 1000) / 1000 };
+};
 app.totaux = function () {
-  var t = 0;
-  this._lignes.forEach(function (l, i) { var m = Math.round(num(l.qte) * num(l.pu) * 1000) / 1000; t += m; var e = document.getElementById("fd_m" + i); if (e) e.textContent = dt(m); });
-  t = Math.round(t * 1000) / 1000;
-  var a = document.getElementById("fd_total"), b = document.getElementById("fd_lettres");
-  if (a) a.textContent = dt(t); if (b) b.textContent = enLettres(t);
-  return t;
+  this._lignes.forEach(function (l, i) { var e = document.getElementById("fd_m" + i); if (e) e.textContent = dt(Math.round(num(l.qte) * num(l.pu) * 1000) / 1000); });
+  var er = document.getElementById("fd_remise");
+  var c = this.calculer(this._lignes, er ? er.value : 0);
+  var set = function (id, t) { var e = document.getElementById(id); if (e) e.textContent = t; };
+  set("fd_sous", dt(c.sous_total)); set("fd_mremise", c.montant_remise ? "− " + dt(c.montant_remise) : dt(0));
+  set("fd_total", dt(c.total)); set("fd_lettres", enLettres(c.total));
+  this._calcul = c;
+  return c.total;
 };
 app.enregistrerDevis = function () {
   var cidTxt = document.getElementById("fd_client").value;
@@ -188,13 +230,13 @@ app.enregistrerDevis = function () {
     return { designation: String(l.designation).trim(), qte: num(l.qte) || 1, pu: num(l.pu), montant: Math.round((num(l.qte) || 1) * num(l.pu) * 1000) / 1000 };
   });
   if (!lignes.length) { this.toast("Ajoutez au moins une ligne"); return; }
-  var total = this.totaux();
+  var total = this.totaux(), calc = this._calcul;
   var fac = this._type === "Facture";
   var s = { uid: uid(), type: fac ? "facture" : "devis", cree_le: new Date().toISOString(), numero: document.getElementById("fd_num").value.trim(),
     date: document.getElementById("fd_date").value || aujourdhui(), validite: fac ? null : (parseInt(document.getElementById("fd_val").value, 10) || 30),
     mode_paiement: fac ? document.getElementById("fd_mode").value : "", statut: fac ? document.getElementById("fd_statut").value : "En attente",
     client_id: c && !c.attente ? c.id : null, client_uid: c && c.attente ? c.uid : null, client_nom: c ? c.nom : "",
-    lignes: lignes, total: total, remarque: document.getElementById("fd_rem").value.trim(),
+    lignes: lignes, total: total, sous_total: calc.sous_total, remise: calc.remise, remarque: document.getElementById("fd_rem").value.trim(),
     designation: lignes.map(function (l) { return l.designation; }).filter(Boolean).slice(0, 4).join(" + ").slice(0, 160) };
   S.lire(); S.liste.push(s); S.ecrire(); this.fusionner();
   this._lignes = null;
@@ -228,11 +270,12 @@ app.htmlImpression = function (d) {
     (estDevis ? (d.validite || 30) + " jours" : esc(d.mode_paiement || "Virement / Chèque")) + "</td></tr></table>" +
     '<table class="lig" style="margin-top:14px"><tr><th>DESCRIPTION</th><th style="width:45px">QTÉ</th><th style="width:110px">PRIX UNITAIRE TTC</th><th style="width:100px">MONTANT</th></tr>' +
     lignes.map(function (l) { return "<tr><td>" + esc(l.designation) + '</td><td class="n" style="text-align:center">' + (l.qte == null ? "" : esc(l.qte)) + '</td><td class="n">' + n(l.pu) + '</td><td class="n">' + n(l.montant) + "</td></tr>"; }).join("") + vide + "</table>" +
-    '<table class="tot" style="margin-top:2px"><tr><td style="width:58%;color:#2E75B6;font-weight:bold;font-style:italic;text-align:center">Nous vous remercions de votre confiance.</td><td class="l">SOUS-TOTAL</td><td class="v">' + n(d.total) + "</td></tr>" +
+    '<table class="tot" style="margin-top:2px"><tr><td style="width:58%;color:#2E75B6;font-weight:bold;font-style:italic;text-align:center">Nous vous remercions de votre confiance.</td><td class="l">SOUS-TOTAL</td><td class="v">' + n(d.sous_total != null ? d.sous_total : d.total) + "</td></tr>" +
+    (num(d.remise) ? '<tr><td></td><td class="l">REMISE ' + esc(String(d.remise).replace(".", ",")) + ' %</td><td class="v">- ' + n(Math.round(num(d.sous_total) * num(d.remise) / 100 * 1000) / 1000) + "</td></tr>" : "") +
     '<tr><td>*Arrêter le présent ' + (estDevis ? "devis" : "facture") + ' à la somme de :</td><td class="l">TAUX TVA</td><td class="v">0,000%</td></tr>' +
     '<tr><td style="padding-left:20px"><b>' + esc(enLettres(d.total)) + '</b></td><td class="l">TAXE</td><td class="v">-</td></tr>' +
     '<tr><td></td><td class="l g">TOTAL TTC</td><td class="v g">' + n(d.total) + "</td></tr></table>" +
-    (d.remarque && d.attente ? '<p style="margin-top:10px">' + esc(d.remarque) + "</p>" : "") +
+    (d.remarque && (d.attente || d.modifie) ? '<p style="margin-top:10px">' + esc(d.remarque) + "</p>" : "") +
     (estDevis ? '<table style="margin-top:26px"><tr><td style="width:55%;font-weight:bold">Bon pour accord du client (date, signature et cachet) :</td><td style="font-weight:bold">Signature et cachet Tanit Security</td></tr></table>' : "") +
     '<div class="pied">Alarme Sécurité – Télésurveillance - Détection incendie - Anti-vol - Contrôle d’accès - réseau informatique - point d\'accès<br>' +
     "Tél : 22 954 221 &nbsp; E-mail : tanitsecurity1@gnet.tn &nbsp; RNE : A09270742022 &nbsp; MF : 1400898 N/N/C 000</div></body></html>";
