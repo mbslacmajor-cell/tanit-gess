@@ -2,15 +2,28 @@
 
 TANIT SECURITY S.A.R.L – Sécurité • Vidéosurveillance • Réseaux
 
-## État actuel du dépôt
+## Application Android et logiciel Windows (prêts à installer)
 
-Le dossier `public/` contient uniquement une page d’état provisoire pour permettre le déploiement sur Netlify. L’application web, les téléchargements et l’API de synchronisation ne sont pas disponibles dans cette version.
+Les fichiers sont dans **Releases** (`TANIT-GESS_Mobile.apk`, `TANIT-GESS_Installation.exe`), aussi proposés sur `/telechargements.html`.
+Ils sont compilés automatiquement par GitHub Actions (`.github/workflows/compiler.yml`) à chaque tag `vX.Y.Z` :
 
-Pour publier l’application complète, restaurez le dossier `public/` d’origine (en remplaçant `public/index.html`) et le dossier `netlify/functions/` d’origine, notamment `netlify/functions/api.mjs`. Vérifiez ensuite le déploiement avant de suivre les instructions de connexion ci-dessous.
+```
+git tag v3.0.1 && git push origin v3.0.1
+```
+
+- `android/` : application Android (WebView + pages de `public/`, impression A4 native).
+- `windows/` : logiciel Windows (Electron, installateur NSIS, aperçu avec Imprimer / Enregistrer en PDF).
+- Signature APK stable : ajouter les secrets `ANDROID_KEYSTORE_B64` (fichier .jks en base64, alias `tanitgess`) et `ANDROID_KEYSTORE_PASSWORD`. Sans eux, l'APK est signé avec une clé de debug.
+
+## Règles devis / factures (application mobile et web)
+
+- **Statut d'un devis** : modifiable à tout moment depuis la fiche du devis (ou par appui long) : *En attente*, *Accepté*, *Refusé*.
+- **Devis accepté** : une facture liée est créée automatiquement (une seule fois par devis). Elle reste entièrement modifiable : lignes, quantités, prix unitaires, remise (%), notes — les totaux sont recalculés automatiquement.
+- **Synchronisation** : seules les **créations** (client, devis, facture) sont envoyées (Google Drive via l'APK, serveur Netlify). Les changements de statut, modifications et suppressions restent sur l'appareil (`saisies_locales`) et ne sont jamais envoyés.
 
 ## Application complète
 
-Une fois les fichiers d’origine restaurés, ce dépôt héberge :
+Ce dépôt héberge :
 - **l'application web** (même interface que l'APK) : `public/` ;
 - **l'API de synchronisation** : `netlify/functions/api.mjs` ;
 - **la base de données en ligne** : Netlify Blobs (gratuit, aucun serveur à gérer).

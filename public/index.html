@@ -1,53 +1,399 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
-  <title>TANIT-GESS — Application indisponible</title>
-  <style>
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      background: #f3f0e9;
-      color: #1c2523;
-      font: 1.125rem/1.6 Georgia, serif;
-    }
-
-    main {
-      max-width: 45rem;
-      margin-inline: auto;
-      padding: clamp(3rem, 12vh, 8rem) 1.5rem 3rem;
-    }
-
-    .brand {
-      margin: 0;
-      padding-block: 1rem;
-      border-top: 4px solid #336255;
-      border-bottom: 1px solid #bcbdb1;
-      font: 700 0.875rem/1.5 ui-monospace, monospace;
-      letter-spacing: 0.12em;
-    }
-
-    h1 {
-      margin: 2rem 0 1rem;
-      font-size: clamp(2.25rem, 7vw, 3.75rem);
-      font-weight: 400;
-      line-height: 1.1;
-    }
-
-    .status {
-      max-width: 36rem;
-      margin: 0;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>TANIT-GESS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#06142E">
+<link rel="apple-touch-icon" href="icone-192.png">
+<style>
+  :root { --bleu:#0B3D91; --bleu2:#1565C0; --cyan:#00B4D8; --cyan2:#48CAE4; --nuit:#06142E; --nuit2:#0B2350; --clair:#E6F4FB;
+          --gris:#64748B; --rouge:#D32F2F; --vert:#2E7D32; --orange:#C55A11; --fond:#EEF3F9; }
+  .reseau { background-color:var(--nuit); background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='120'><g stroke='%2300B4D8' stroke-opacity='.28' stroke-width='1'><path d='M10 90 L60 40 L120 70 L170 20 L210 60'/><path d='M60 40 L90 110 L150 100 L170 20'/><path d='M120 70 L150 100'/></g><g fill='%2348CAE4' fill-opacity='.55'><circle cx='10' cy='90' r='2.5'/><circle cx='60' cy='40' r='3'/><circle cx='120' cy='70' r='2.5'/><circle cx='170' cy='20' r='3'/><circle cx='210' cy='60' r='2'/><circle cx='90' cy='110' r='2'/><circle cx='150' cy='100' r='2.5'/></g></svg>"), linear-gradient(110deg,#06142E 0%,#0B2A63 55%,#0B3D91 100%); }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body { margin:0; min-height:100vh; font-family:Roboto, "Segoe UI", Arial, sans-serif; background:var(--fond); color:#1F2937; font-size:15px; }
+  header { position:sticky; top:0; z-index:5; color:#fff; padding:10px 14px; display:flex; align-items:center; gap:10px; box-shadow:0 2px 10px rgba(0,30,80,.35); border-bottom:2px solid var(--cyan); }
+  header img { height:34px; background:#fff; border-radius:6px; padding:2px; }
+  header .t { flex:1; min-width:0; }
+  header h1 { margin:0; font-size:18px; letter-spacing:1px; }
+  header h1 span { color:var(--cyan2); }
+  header small { opacity:.85; font-size:11.5px; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header button { background:rgba(0,180,216,.18); color:#fff; border:1px solid rgba(72,202,228,.5); border-radius:10px; width:38px; height:38px; font-size:19px; }
+  main { padding:12px 12px 84px; }
+  nav { position:fixed; bottom:0; left:0; right:0; background:var(--nuit); display:flex; border-top:2px solid var(--cyan); z-index:5; }
+  nav button { flex:1; border:0; background:none; padding:7px 0 9px; color:#8FA6C6; font-size:10.5px; }
+  nav button span { display:block; font-size:20px; margin-bottom:2px; filter:grayscale(.3); }
+  nav button.actif { color:var(--cyan2); font-weight:700; }
+  nav button.actif span { filter:none; }
+  .kpis { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+  .kpi { background:linear-gradient(145deg,#0B2350,#0E3474); color:#fff; border-radius:14px; padding:12px; box-shadow:0 3px 10px rgba(6,20,46,.25); border:1px solid rgba(72,202,228,.25); }
+  .kpi b { display:block; font-size:18px; color:#fff; margin-top:4px; }
+  .kpi label { color:#9FB3CF !important; }
+  .kpi .rouge { color:#FF8A8A !important; }
+  .kpi .champ { background:#0B2350; color:#fff; border-color:rgba(72,202,228,.5); }
+  .hero { border-radius:16px; color:#fff; padding:14px 16px; margin-bottom:12px; box-shadow:0 4px 14px rgba(6,20,46,.3); }
+  .hero b { font-size:17px; letter-spacing:.5px; } .hero small { display:block; color:var(--cyan2); font-weight:600; margin-top:3px; }
+  .banniere { display:flex; align-items:center; gap:10px; background:#E0F7FC; border:1px solid var(--cyan); color:#006C85; border-radius:12px; padding:10px 12px; margin-bottom:12px; font-weight:600; }
+  .puce-mat { display:inline-block; background:#fff; border:1px solid var(--cyan); color:#006C85; border-radius:18px; padding:6px 10px; margin:4px 4px 0 0; font-size:12.5px; font-weight:600; }
+  .b-new { background:#E0F7FC; color:#006C85; border:1px solid var(--cyan); }
+  .cat-titre { font-size:12px; font-weight:700; color:var(--bleu); text-transform:uppercase; letter-spacing:.6px; margin:14px 4px 6px; }
+  .modal { position:fixed; inset:0; background:rgba(6,20,46,.55); z-index:20; display:flex; align-items:flex-end; }
+  .modal .feuille { background:var(--fond); width:100%; max-height:86vh; overflow:auto; border-radius:18px 18px 0 0; padding:14px 12px 24px; }
+  .kpi.large { grid-column:span 2; }
+  .kpi label { color:var(--gris); font-size:12.5px; }
+  h2 { font-size:15px; color:var(--bleu); margin:18px 2px 8px; }
+  .carte { background:#fff; border-radius:12px; padding:12px 14px; margin-bottom:8px; box-shadow:0 1px 4px rgba(11,61,145,.08); border-left:3px solid transparent; }
+  .liste .carte { border-left-color:var(--cyan); -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; transition:transform .12s, background .12s; }
+  .liste .carte.appui { transform:scale(.97); background:#E0F7FC; }
+  .b-modif { background:#FFF4CE; color:#8A5A00; }
+  .liste .carte { display:flex; align-items:center; gap:10px; }
+  .liste .carte:active { background:var(--clair); }
+  .carte .g { flex:1; min-width:0; }
+  .carte .titre { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .carte .sous { color:var(--gris); font-size:13px; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .carte .d { text-align:right; white-space:nowrap; }
+  .mt { font-weight:600; }
+  .badge { display:inline-block; font-size:11.5px; padding:2px 8px; border-radius:20px; margin-top:4px; font-weight:600; }
+  .b-attente { background:#FDECEA; color:var(--rouge); }
+  .b-ok { background:#E8F5E9; color:var(--vert); }
+  .b-gris { background:#EEE; color:#555; }
+  .b-verif { background:#FFF4CE; color:#8A5A00; }
+  .rouge { color:var(--rouge); } .vert { color:var(--vert); }
+  input.rech { width:100%; padding:11px 14px; border:1px solid #D1D5DB; border-radius:10px; font-size:15px; margin-bottom:10px; background:#fff; }
+  .puces { display:flex; gap:6px; overflow-x:auto; margin-bottom:10px; }
+  .puces button { border:1px solid #D1D5DB; background:#fff; border-radius:20px; padding:6px 12px; font-size:13px; white-space:nowrap; }
+  .puces button.actif { background:var(--nuit2); color:var(--cyan2); border-color:var(--cyan); }
+  .ligne { display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid #F0F0F0; }
+  .ligne:last-child { border-bottom:0; }
+  .ligne span:first-child { color:var(--gris); }
+  .ligne span:last-child { text-align:right; }
+  a { color:var(--bleu2); text-decoration:none; }
+  .actions { display:flex; gap:8px; margin:10px 0; }
+  .actions a { flex:1; text-align:center; background:linear-gradient(90deg,var(--bleu),var(--bleu2)); color:#fff; border-radius:10px; padding:10px; font-weight:600; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  td, th { padding:6px 4px; border-bottom:1px solid #F0F0F0; vertical-align:top; }
+  th { text-align:left; color:var(--gris); font-weight:500; }
+  td.n { text-align:right; white-space:nowrap; }
+  .vide { text-align:center; color:var(--gris); padding:30px 10px; }
+  .accueil-vide { text-align:center; padding:40px 18px; }
+  .accueil-vide img { width:140px; margin-bottom:16px; }
+  .bouton { display:block; width:100%; background:linear-gradient(90deg,var(--bleu),var(--bleu2)); color:#fff; border:0; border-radius:12px; padding:15px; font-size:16px; font-weight:600; margin-top:18px; box-shadow:0 3px 10px rgba(11,61,145,.25); }
+  .bouton.sec { background:#fff; color:var(--bleu); border:1px solid var(--bleu); }
+  .note { background:#FFF4CE; color:#6B4A00; border-radius:10px; padding:10px 12px; font-size:13px; margin-bottom:12px; }
+  .erreur { background:#FDECEA; color:var(--rouge); }
+  ol { text-align:left; line-height:1.6; padding-left:20px; color:#374151; }
+  .xl { border:0; background:#E8F5E9; border-radius:8px; font-size:17px; width:38px; height:38px; flex:none; padding:0; }
+  .xl.vide { background:#F3F4F6; opacity:.55; }
+  .titre-doc { display:flex; align-items:center; gap:10px; }
+  .lib { display:block; font-size:12.5px; color:#6B7280; margin:10px 0 4px; }
+  .champ { width:100%; padding:10px 12px; border:1px solid #D1D5DB; border-radius:10px; font-size:15px; background:#fff; font-family:inherit; }
+  select.champ { height:44px; }
+  .mini { border:1px solid var(--bleu2); background:#fff; color:var(--bleu2); border-radius:10px; padding:0 12px; font-size:14px; font-weight:600; white-space:nowrap; }
+  .mini.rouge { border-color:#F5B7B1; color:var(--rouge); padding:8px 11px; }
+  .b-sync { background:#E3F2FD; color:#1565C0; }
+  .ajout { display:block; width:100%; border:1px dashed var(--bleu2); background:#fff; color:var(--bleu2); border-radius:12px; padding:12px; font-size:15px; font-weight:600; margin-bottom:10px; }
+  .retour { border:0; background:none; color:var(--bleu2); font-size:15px; padding:4px 0 10px; }
+</style>
 </head>
 <body>
-  <main>
-    <p class="brand">TANIT-GESS</p>
-    <h1>Application web temporairement indisponible</h1>
-    <p class="status">Cette page est provisoire. La synchronisation et les téléchargements ne sont pas encore disponibles sur ce site.</p>
-  </main>
+<header class="reseau">
+  <img src="logo.png" alt="">
+  <div class="t"><h1>TANIT<span>-</span>GESS</h1><small id="maj">Tanit Security</small></div>
+  <button id="btnStats" title="CA & statistiques" onclick="app.aller('stats')">📈</button>
+  <button id="btnMaj" title="Actualiser" onclick="app.actualiser()">⟳</button>
+</header>
+<main id="vue"></main>
+<nav id="nav">
+  <button data-v="accueil" onclick="app.aller('accueil')"><span>🏠</span>Accueil</button>
+  <button data-v="clients" onclick="app.aller('clients')"><span>👥</span>Clients</button>
+  <button data-v="factures" onclick="app.aller('factures')"><span>🧾</span>Factures</button>
+  <button data-v="devis" onclick="app.aller('devis')"><span>📝</span>Devis</button>
+  <button data-v="materiaux" onclick="app.aller('materiaux')"><span>📦</span>Matériaux</button>
+  <button data-v="reglages" onclick="app.aller('reglages')"><span>⚙️</span>Réglages</button>
+</nav>
+<script>
+var A = window.Android || null;
+var D = null, pile = [], etat = { filtreF: "Tous", filtreD: "Tous", rech: {} };
+
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function dt(v) { if (v == null || v === "") return "—"; var n = Number(v), s = Math.abs(n).toFixed(3).split("."); return (n < 0 ? "-" : "") + s[0].replace(/\B(?=(\d{3})+(?!\d))/g, " ") + "," + s[1] + " DT"; }
+function df(iso) { if (!iso) return "—"; var p = String(iso).slice(0, 10).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : iso; }
+function norm(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+function badge(st) {
+  var c = (st === "Payée" || st === "Accepté") ? "b-ok" : (st === "Annulée" || st === "Refusé") ? "b-gris" : "b-attente";
+  return '<span class="badge ' + c + '">' + esc(st || "—") + "</span>";
+}
+function telLien(t) {
+  if (!t) return "—";
+  return String(t).split("/").map(function (x) { var n = x.replace(/[^\d+]/g, ""); return n.length >= 8 ? '<a href="tel:' + n + '">' + esc(x.trim()) + "</a>" : esc(x); }).join(" / ");
+}
+function client(id) { for (var i = 0; i < D.clients.length; i++) if (D.clients[i].id === id) return D.clients[i]; return null; }
+function doc(id) { for (var i = 0; i < D.documents.length; i++) if (D.documents[i].id === id) return D.documents[i]; return null; }
+function trierDocs(l) { return l.slice().sort(function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); }); }
+
+var app = {
+  demarrer: function () {
+    var brut = A ? A.donnees() : (window.DONNEES_TEST ? JSON.stringify(window.DONNEES_TEST) : "");
+    this.charger(brut);
+    this.aller(D ? "accueil" : "connexion", true);
+    if (A && A.connecte()) this.actualiser(true);
+  },
+  charger: function (brut) {
+    try { var d = JSON.parse(brut); if (d && d.application === "TANIT-GESS") D = d; } catch (e) {}
+    if (D) {
+      var g = new Date(D.genere_le), age = (Date.now() - g.getTime()) / 86400000;
+ if (app.fusionner) app.fusionner();
+      document.getElementById("maj").textContent = "Données du " + df(D.genere_le) + " " + String(D.genere_le).slice(11, 16) + (age > 2 ? " ⚠" : "");
+    }
+  },
+  actualiser: function (silencieux) {
+    if (!A) return;
+    if (!A.connecte()) { this.aller("connexion"); return; }
+    document.getElementById("btnMaj").textContent = "…";
+    this._silencieux = silencieux;
+    A.actualiser();
+  },
+  recu: function (ok, msg) {
+    document.getElementById("btnMaj").textContent = "⟳";
+    if (ok) {
+      var avant = D;
+      this.charger(A.donnees());
+      this.rafraichir();
+      if (!this._silencieux) this.toast("Données mises à jour");
+    } else {
+      if (!D) { this.aller("connexion"); this.erreur(msg); } else this.toast(msg || "Lecture impossible");
+    }
+  },
+  erreur: function (t) {
+    var v = document.getElementById("vue");
+    var n = document.createElement("div");
+    n.className = "note erreur";
+    n.style.marginTop = "12px";
+    n.textContent = t || "Lecture impossible";
+    v.insertBefore(n, v.firstChild);
+  },
+  toast: function (t) {
+    var n = document.createElement("div");
+    n.textContent = t;
+    n.style.cssText = "position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#323232;color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;z-index:9;max-width:90%;text-align:center";
+    document.body.appendChild(n);
+    setTimeout(function () { n.remove(); }, 2600);
+  },
+  aller: function (v, remplacer, arg) {
+    if (!remplacer && this.courant) pile.push(this.courant);
+    if (["accueil", "clients", "factures", "devis", "materiaux", "reglages", "connexion"].indexOf(v) >= 0) pile = [];
+    this.courant = { v: v, arg: arg };
+    this.rafraichir();
+    window.scrollTo(0, 0);
+  },
+  retour: function () {
+    if (pile.length) { this.courant = pile.pop(); this.rafraichir(); return true; }
+    if (this.courant && this.courant.v !== "accueil" && D) { this.aller("accueil", true); return true; }
+    return false;
+  },
+  rafraichir: function () {
+    var c = this.courant || { v: "accueil" };
+    var nav = document.querySelectorAll("nav button");
+    for (var i = 0; i < nav.length; i++) nav[i].className = nav[i].getAttribute("data-v") === c.v ? "actif" : "";
+    var v = document.getElementById("vue");
+    if (!D && c.v !== "reglages") c = { v: "connexion" };
+    v.innerHTML = this["vue_" + c.v](c.arg);
+    if (this["apres_" + c.v]) this["apres_" + c.v](c.arg);
+    var r = document.getElementById("rech");
+    if (r) { r.value = etat.rech[c.v] || ""; r.oninput = function () { etat.rech[c.v] = r.value; app.filtrer(); }; this.filtrer(); }
+  },
+  filtrer: function () {
+    var r = document.getElementById("rech"), q = norm(r ? r.value : "");
+    var items = document.querySelectorAll("[data-q]"), n = 0;
+    for (var i = 0; i < items.length; i++) { var ok = norm(items[i].getAttribute("data-q")).indexOf(q) >= 0; items[i].style.display = ok ? "" : "none"; if (ok) n++; }
+    var vide = document.getElementById("vide"); if (vide) vide.style.display = n ? "none" : "";
+  },
+
+  vue_connexion: function () {
+    return '<div class="accueil-vide"><img src="logo.png" alt=""><h2 style="font-size:19px">Bienvenue dans TANIT-GESS Mobile</h2>' +
+      '<p style="color:#6B7280">L\'application lit les données que le logiciel TANIT-GESS du PC dépose dans Google Drive ou OneDrive.</p>' +
+      '<ol><li>Sur le PC : TANIT-GESS › <b>☁ Nuage / mobile</b> › choisir Google Drive ou OneDrive.</li>' +
+      '<li>Sur ce téléphone : l\'application <b>Google Drive</b> ou <b>OneDrive</b> doit être installée et connectée au même compte.</li>' +
+      '<li>Touchez le bouton ci-dessous, ouvrez Google Drive ou OneDrive, puis le dossier <b>TANIT-GESS</b> et choisissez <b>tanit_mobile.json</b> (ou <b>tanit_gess.db</b>, ou votre classeur <b>Tanit_Security.xlsx</b>).</li></ol><p style="color:#6B7280;font-size:13px">Le dossier TANIT-GESS n\'apparaît pas ? Sur le PC, faites d\'abord « Enregistrer et synchroniser » dans ☁ Nuage / mobile, puis attendez que Google Drive l\'envoie.</p>' +
+      '<button class="bouton" onclick="A && A.choisir()">Connecter mes données</button></div>';
+  },
+
+  vue_accueil: function () {
+    var s = D.stats, an = new Date().getFullYear();
+    var imp = trierDocs(D.documents.filter(function (d) { return d.type === "Facture" && d.statut === "En attente"; }));
+    var devisAtt = D.documents.filter(function (d) { return d.type === "Devis" && d.statut === "En attente"; });
+    var nvm = (D.materiaux || []).filter(function (m) { return m.nouveau; }).length + (app.materiauxLocaux ? app.materiauxLocaux().length : 0);
+    var T = D.tanit || {};
+    var h = '<div class="hero reseau"><b>' + esc(T.nom || "TANIT SECURITY") + '</b><small>' + esc(T.slogan || "Sécurité • Vidéosurveillance • Réseaux") + "</small></div>" +
+      (nvm ? '<div class="banniere" onclick="app.aller(\'materiaux\')">🆕 ' + nvm + ' nouveau(x) matériau(x) détecté(s) — touchez pour les voir</div>' : "") +
+      '<div class="kpis">' +
+      app.carteCA() +
+      '<div class="kpi"><label>Reste à encaisser</label><b class="' + (s.impaye ? "rouge" : "") + '">' + dt(s.impaye) + '</b></div>' +
+      '<div class="kpi"><label>Devis en attente</label><b>' + devisAtt.length + '</b></div>' +
+      '<div class="kpi"><label>Clients</label><b>' + s.nb_clients + '</b></div>' +
+      '<div class="kpi"><label>À vérifier (PC)</label><b style="color:' + (s.a_verifier ? "#C55A11" : "") + '">' + s.a_verifier + '</b></div></div>';
+    var age = (Date.now() - new Date(D.genere_le).getTime()) / 86400000;
+    if (D.source === "excel") h = '<div class="note" style="background:#EAF2FA;color:#1F4E79">Données lues depuis le classeur Excel. Pour les fichiers et remarques, utilisez le logiciel TANIT-GESS du PC (☁ Nuage / mobile).</div>' + h;
+    if (age > 2) h = '<div class="note">Ces données datent du ' + df(D.genere_le) + '. Ouvrez TANIT-GESS sur le PC pour les mettre à jour, puis touchez ⟳.</div>' + h;
+    h += "<h2>Factures non payées (" + imp.length + ")</h2>";
+    h += imp.length ? '<div class="liste">' + imp.slice(0, 8).map(this.carteDoc).join("") + "</div>" : '<div class="carte vide">Aucune facture en attente 👍</div>';
+    return h;
+  },
+
+  /* chiffre d'affaires : une année ou toutes depuis 2014 (factures TTC hors annulées) */
+  anneeCA: function () { try { return localStorage.getItem("annee_ca") || String(new Date().getFullYear()); } catch (e) { return String(new Date().getFullYear()); } },
+  choisirAnnee: function (v) { try { localStorage.setItem("annee_ca", v); } catch (e) {} this._anneeCA = v; this.rafraichir(); },
+  caParAnnee: function () {
+    var r = {};
+    D.documents.forEach(function (d) {
+      var a = String(d.date || "").slice(0, 4);
+      if (d.type === "Facture" && d.statut !== "Annulée" && a >= "2014" && a <= "2222") r[a] = (r[a] || 0) + (d.total || 0);
+    });
+    return r;
+  },
+  carteCA: function () {
+    var choix = this._anneeCA || this.anneeCA(), par = this.caParAnnee(), an = new Date().getFullYear(), opts = "", total = 0;
+    var annees = Object.keys(par).sort().reverse();
+    annees.forEach(function (a) { total += par[a]; });
+    opts += '<option value="tous"' + (choix === "tous" ? " selected" : "") + ">Toutes les années (2014 – 2222)</option>";
+    for (var a = 2014; a <= 2222; a++) opts += '<option value="' + a + '"' + (String(a) === choix ? " selected" : "") + ">" + a + "</option>";
+    var v = choix === "tous" ? total : (par[choix] || 0);
+    var h = '<div class="kpi large"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+      '<label>Chiffre d\'affaires</label><select class="champ" style="width:auto;height:34px;padding:4px 8px;font-size:13px" ' +
+      'onchange="app.choisirAnnee(this.value)">' + opts + '</select></div><b>' + dt(v) + "</b>";
+    if (choix === "tous" && annees.length)
+      h += '<div style="margin-top:8px">' + annees.map(function (a) {
+        var pc = total ? Math.round(par[a] / total * 100) : 0;
+        return '<div class="ligne" style="padding:5px 0"><span>' + a + '</span><span>' + dt(par[a]) + "</span></div>" +
+          '<div style="height:5px;background:#EAF2FA;border-radius:3px;margin-bottom:4px"><div style="height:5px;width:' + pc + '%;background:#2E75B6;border-radius:3px"></div></div>';
+      }).join("") + "</div>";
+    return h + "</div>";
+  },
+
+  vue_clients: function () {
+    var l = D.clients.slice().sort(function (a, b) { return norm(a.nom).localeCompare(norm(b.nom)); });
+    l.sort(function (a, b) { return String(a.numero || "Z").localeCompare(String(b.numero || "Z")); });
+    return '<button class="ajout" onclick="app.aller(\'form_client\')">＋ Nouveau client</button>' +
+      '<input id="rech" class="rech" placeholder="Rechercher un client, un n° client, un téléphone…">' +
+      '<div class="sous" style="margin:0 4px 8px;color:#6B7280">Appui long sur un client : modifier / supprimer</div>' +
+      '<div class="liste">' + l.map(function (c) {
+        return '<div class="carte" data-lp="client:' + c.id + '" data-q="' + esc((c.numero || "") + " " + c.nom + " " + c.tel + " " + c.adresse + " " + c.mf) + '" onclick="app.aller(\'client\',false,' + q(c.id) + ')">' +
+          '<div class="g"><div class="titre">' + (c.numero ? '<span style="color:#2E75B6">' + esc(c.numero) + "</span> · " : "") + esc(c.nom) + '</div><div class="sous">' + esc(c.adresse || c.tel || "") + '</div>' +
+          (c.attente ? '<span class="badge b-sync">⏳ À synchroniser avec le PC</span>' : "") + '</div>' +
+          '<div class="d"><div class="mt">' + dt(c.ca) + '</div>' + (c.impaye ? '<span class="badge b-attente">Impayé ' + dt(c.impaye) + "</span>" :
+          '<span class="sous">' + c.nb_factures + " fact. · " + c.nb_devis + " devis</span>") + "</div></div>";
+      }).join("") + '</div><div id="vide" class="vide" style="display:none">Aucun client trouvé</div>';
+  },
+
+  vue_client: function (id) {
+    var c = client(id); if (!c) return '<div class="vide">Client introuvable</div>';
+    var docs = trierDocs(D.documents.filter(function (d) { return d.client_id === id; }));
+    var f = docs.filter(function (d) { return d.type === "Facture"; }), dv = docs.filter(function (d) { return d.type === "Devis"; });
+    var premierTel = (String(c.tel || "").split("/")[0] || "").replace(/[^\d+]/g, "");
+    var h = '<button class="retour" onclick="app.retour()">‹ Retour</button>' +
+      '<div class="carte"><div class="titre" style="font-size:17px;white-space:normal">' + esc(c.nom) + "</div>" +
+      '<div class="ligne"><span>N° client</span><span><b>' + esc(c.numero || "—") + "</b></span></div>" +
+      '<div class="ligne"><span>Adresse</span><span>' + esc(c.adresse || "—") + "</span></div>" +
+      '<div class="ligne"><span>Téléphone</span><span>' + telLien(c.tel) + "</span></div>" +
+      '<div class="ligne"><span>Matricule fiscal</span><span>' + esc(c.mf || "—") + "</span></div>" +
+      (c.email ? '<div class="ligne"><span>E-mail</span><span><a href="mailto:' + esc(c.email) + '">' + esc(c.email) + "</a></span></div>" : "") +
+      (c.notes ? '<div class="ligne"><span>Notes</span><span>' + esc(c.notes) + "</span></div>" : "") + "</div>";
+    h += '<div class="actions" style="margin:4px 0 10px"><a onclick="app.aller(\'form_devis\',false,' + q(c.id) + ')">📝 Nouveau devis</a>' +
+      '<a onclick="app.aller(\'form_facture\',false,' + q(c.id) + ')">🧾 Nouvelle facture</a></div>';
+    if (premierTel.length >= 8) h += '<div class="actions"><a href="tel:' + premierTel + '">📞 Appeler</a>' +
+      (c.adresse ? '<a href="geo:0,0?q=' + encodeURIComponent(c.adresse) + '">📍 Itinéraire</a>' : "") + "</div>";
+    h += '<div class="kpis"><div class="kpi"><label>Chiffre d\'affaires</label><b>' + dt(c.ca) + '</b></div>' +
+      '<div class="kpi"><label>Reste à encaisser</label><b class="' + (c.impaye ? "rouge" : "") + '">' + dt(c.impaye) + "</b></div></div>";
+    h += "<h2>Factures (" + f.length + ")</h2>" + (f.length ? '<div class="liste">' + f.map(this.carteDoc).join("") + "</div>" : '<div class="carte vide">Aucune facture</div>');
+    h += "<h2>Devis (" + dv.length + ")</h2>" + (dv.length ? '<div class="liste">' + dv.map(this.carteDoc).join("") + "</div>" : '<div class="carte vide">Aucun devis</div>');
+    return h;
+  },
+
+  boutonXl: function (d) {
+    return '<button class="xl' + (d.excel ? "" : " vide") + '" title="Ouvrir / modifier dans Excel" onclick="event.stopPropagation();app.excel(' + q(d.id) + ')">📊</button>';
+  },
+  excel: function (id) {
+    var d = doc(id);
+    if (!d) return;
+    if (!d.excel && d.attente) { this.toast("Le fichier Excel sera créé par le PC à la prochaine synchronisation. En attendant : 🖨 Imprimer / PDF."); return; }
+    if (!d.excel) {
+      this.toast(D.source === "excel" ? "Connectez tanit_mobile.json (logiciel du PC) pour ouvrir les fichiers Excel." :
+        "Ce document n'a pas encore de fichier Excel : cliquez sur 📊 dans TANIT-GESS sur le PC, il arrivera ici après la synchronisation.");
+      return;
+    }
+    var p = String(d.excel).split("/"), nom = p.pop();
+    if (A) A.ouvrirExcel(String(d.id) + "_" + d.excel, nom, p.join(" › "));
+  },
+  carteDoc: function (d) {
+    return '<div class="carte" data-lp="doc:' + d.id + '" data-q="' + esc(d.numero + " " + d.client + " " + d.designation + " " + df(d.date)) + '" onclick="app.aller(\'doc\',false,' + q(d.id) + ')">' + app.boutonXl(d) +
+      '<div class="g"><div class="titre">' + esc(d.type) + " n° " + esc(d.numero || "—") + " · " + esc(d.client || "") + '</div><div class="sous">' + df(d.date) + " · " + esc(d.designation || "") + "</div></div>" +
+      '<div class="d"><div class="mt">' + dt(d.total) + "</div>" + (d.attente ? '<span class="badge b-sync">⏳ À synchroniser</span>' : badge(d.statut)) + (d.modifie ? '<br><span class="badge b-modif">✏️ Modifié</span>' : "") + "</div></div>";
+  },
+
+  vueListe: function (type, cle, filtres) {
+    var f = etat[cle];
+    var l = trierDocs(D.documents.filter(function (d) { return d.type === type && (f === "Tous" || d.statut === f); }));
+    var total = l.reduce(function (s, d) { return s + (d.total || 0); }, 0);
+    return '<input id="rech" class="rech" placeholder="N°, client, désignation…">' +
+      '<div class="puces">' + filtres.map(function (x) { return '<button class="' + (x === f ? "actif" : "") + '" onclick="etat.' + cle + "='" + x + "';app.rafraichir()\">" + x + "</button>"; }).join("") + "</div>" +
+      '<div class="sous" style="margin:0 4px 8px;color:#6B7280">' + l.length + " document(s) · " + dt(total) + " · appui long : modifier / supprimer</div>" +
+      '<div class="liste">' + l.map(this.carteDoc).join("") + '</div><div id="vide" class="vide" style="display:none">Aucun document</div>';
+  },
+  vue_factures: function () { return '<button class="ajout" onclick="app.aller(\'form_facture\')">＋ Nouvelle facture</button>' + this.vueListe("Facture", "filtreF", ["Tous", "En attente", "Payée", "Annulée"]); },
+  vue_devis: function () { return '<button class="ajout" onclick="app.aller(\'form_devis\')">＋ Nouveau devis</button>' + this.vueListe("Devis", "filtreD", ["Tous", "En attente", "Accepté", "Refusé"]); },
+
+  vue_doc: function (id) {
+    var d = doc(id); if (!d) return '<div class="vide">Document introuvable</div>';
+    var h = '<button class="retour" onclick="app.retour()">‹ Retour</button><div class="carte">' +
+      '<div class="titre-doc">' + app.boutonXl(d) + '<div class="titre" style="font-size:17px">' + esc(d.type) + " n° " + esc(d.numero || "—") + "</div></div>" + (d.attente ? '<span class="badge b-sync">⏳ À synchroniser</span>' : badge(d.statut)) +
+      (d.excel ? '<div class="sous" style="white-space:normal;margin-top:4px">📊 ' + esc(d.excel.split("/").pop()) + ' — touchez l\'icône pour l\'ouvrir dans Excel ou Google Sheets</div>' : "") +
+      (d.a_verifier ? ' <span class="badge b-verif">À vérifier</span>' : "") +
+      '<div class="ligne" style="margin-top:8px"><span>Client</span><span>' + (d.client_id ? '<a onclick="app.aller(\'client\',false,' + q(d.client_id) + ')">' + esc(d.client) + "</a>" : esc(d.client || "—")) + "</span></div>" +
+      '<div class="ligne"><span>Date</span><span>' + df(d.date) + "</span></div>" +
+      '<div class="ligne"><span>Total TTC</span><span class="mt">' + dt(d.total) + "</span></div>" +
+      (d.type === "Facture" ? '<div class="ligne"><span>Payée le</span><span>' + df(d.date_paiement) + "</span></div>" +
+        (d.mode_paiement ? '<div class="ligne"><span>Mode de paiement</span><span>' + esc(d.mode_paiement) + "</span></div>" : "") :
+        '<div class="ligne"><span>Facture liée</span><span>' + esc(d.facture_liee || "—") + "</span></div>") +
+      '<div class="ligne"><span>Désignation</span><span>' + esc(d.designation || "—") + "</span></div></div>";
+    h += '<button class="bouton" style="margin-top:4px" onclick="app.imprimer(' + q(d.id) + ')">🖨 Imprimer / Enregistrer en PDF</button>';
+    if (d.attente) h += '<div class="note" style="margin-top:10px;background:#E3F2FD;color:#1565C0">' + (d.type === "Facture" ? "Facture" : "Devis") + ' créé(e) sur le téléphone : il est envoyé dans Google Drive et sera enregistré par TANIT-GESS sur le PC à la prochaine synchronisation.</div>';
+    if (d.lignes && d.lignes.length) {
+      h += '<h2>Détail</h2><div class="carte"><table><tr><th>Désignation</th><th>Qté</th><th>Montant</th></tr>' +
+        d.lignes.filter(function (l) { return l.designation || l.montant; }).map(function (l) {
+          return "<tr><td>" + esc(l.designation) + '</td><td class="n">' + (l.qte == null ? "" : esc(l.qte)) + '</td><td class="n">' + (l.montant == null ? "" : dt(l.montant)) + "</td></tr>";
+        }).join("") + "</table></div>";
+    }
+    if (d.remarque) h += '<h2>Remarque</h2><div class="note">' + esc(d.remarque) + "</div>";
+    if (d.fichiers && d.fichiers.length) h += '<h2>Fichiers (sur Google Drive / OneDrive › TANIT-GESS › Archives)</h2><div class="carte">' + d.fichiers.map(esc).join("<br>") + "</div>";
+    return h;
+  },
+
+  vue_reglages: function () {
+    var src = A ? A.source() : "";
+    return '<div class="carte"><div class="titre">Source des données</div><div class="sous" style="white-space:normal">' +
+      (src ? esc(src) : "Aucun fichier connecté") + "</div>" +
+      (D ? '<div class="ligne"><span>Données générées le</span><span>' + df(D.genere_le) + " " + String(D.genere_le).slice(11, 16) + "</span></div>" +
+        '<div class="ligne"><span>Clients / documents</span><span>' + D.clients.length + " / " + D.documents.length + "</span></div>" : "") + "</div>" +
+      '<div class="carte"><div class="titre">Taille de l\'affichage</div><div class="puces" style="margin:10px 0 0">' +
+      [["Petit", 85], ["Normal", 100], ["Grand", 115], ["Très grand", 130]].map(function (z) {
+        var actif = A && A.zoom() === z[1];
+        return '<button class="' + (actif ? "actif" : "") + '" onclick="A && A.setZoom(' + z[1] + ');setTimeout(function(){app.rafraichir()},150)">' + z[0] + "</button>";
+      }).join("") + "</div></div>" +
+      '<button class="bouton" onclick="app.actualiser()">⟳ Actualiser maintenant</button>' +
+      '<button class="bouton sec" onclick="A && A.choisir()">Changer de fichier (Google Drive / OneDrive)</button>' +
+      '<p class="sous" style="color:#6B7280;margin-top:18px;line-height:1.5">TANIT-GESS Mobile 2.1 — consultation et saisie de clients, devis et factures. Les données viennent du logiciel TANIT-GESS du PC ' +
+      "(bouton « ☁ Nuage / mobile »). Les modifications se font sur le PC.</p>";
+  }
+};
+window.addEventListener("load", function () { app.demarrer(); });
+</script>
+<script src="saisie.js"></script>
+<script src="catalogue.js"></script>
+<script src="actions.js"></script>
+<script src="devis-facture.js"></script>
+<script src="stats.js"></script>
+<script src="serveur.js"></script>
 </body>
 </html>
